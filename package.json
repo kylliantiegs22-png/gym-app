@@ -1,0 +1,20 @@
+{
+  "name": "lifts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline gym tracker for two people",
+  "scripts": {
+    "serve": "node serve.js 8080",
+    "test:unit": "node tests/unit.js",
+    "test:e2e": "node tests/e2e.js",
+    "test:features": "node tests/features.js",
+    "test:resilience": "node tests/resilience.js",
+    "test:sweep": "node tests/sweep.js",
+    "test:matrix": "node tests/matrix.js",
+    "test:persona": "node tests/persona.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "axe-core": "^4.11.0"
+  }
+}

@@ -6,10 +6,10 @@ const sets=(w,r,d)=>[0,1,2].map(()=>({w,r,done:d}));
 const mk=(draft,warnTxt)=>{
   const routines={push:{name:'Push',ex:['bench','dbinc','ohp','latraise','pushdown','ohext']},long:{name:RN,ex:['ohext','dbohp','neutrallatpull','bulgarian','dbrdl','cablelat']},pull:{name:'Pull',ex:['deadlift','latpull']},legs:{name:'Legs',ex:['squat']},full:{name:'Full Body',ex:['squat','bench']}};
   const logs=[1,2,3,4,5].map(i=>({id:'l'+i,date:'2026-11-0'+i,routineId:i%2?'push':'long',name:i%2?'Push':RN,entries:[{exId:'ohext',sets:sets(24,12,true)},{exId:'bench',sets:sets(100+i,10,true)},{exId:'neutrallatpull',sets:sets(45,9,true)}]}));
-  const p=name=>({name,routines,customEx:[{id:'c1',name:'Single-Arm Landmine Rotational Press',equip:'barbell',muscle:'Core'},{id:'c2',name:'W'.repeat(40),equip:'machine',muscle:'Legs'}],logs,draft:draft?{routineId:'long',date:'2026-11-25',entries:routines.long.ex.map((id,i)=>({exId:id,nudge:i<2,sets:sets(i<2?62.5:'',i<2?8:'',i===0)}))}:null});
+  const p=name=>({name,routines,customEx:[{id:'c1',name:'Single-Arm Landmine Rotational Press',equip:'barbell',muscle:'Core'},{id:'c2',name:'W'.repeat(40),equip:'machine',muscle:'Legs'}],logs,draft:draft?{routineId:'long',date:'2026-11-25',entries:routines.long.ex.map((id,i)=>({exId:id,nudge:i===0,deload:i===1,why:i<2?'Stalled for 3 sessions at 100 kg without more reps. Drop to 90 kg and build back up, then keep going from there.':'',sets:sets(i<2?62.5:'',i<2?8:'',i===0)}))}:null});
   return JSON.stringify({app:'lifts',v:1,active:'p1',profiles:{p1:p(LONG),p2:p('Partner')}});
 };
-const ROUTES=[['home','#/'],['exercises','#/exercises'],['exercise-long','#/exercise/ohext'],['exercise-custom','#/exercise/c1'],['exercise-unbroken','#/exercise/c2'],['routines','#/routines'],['editor','#/editor/long'],['progress','#/progress'],['data','#/data']];
+const ROUTES=[['home','#/'],['exercises','#/exercises'],['exercises-bymuscle','#/exercises',async pg=>{await pg.click('details.bymuscle summary');await pg.waitForTimeout(120);}],['exercises-filtered','#/exercises',async pg=>{await pg.click('details.bymuscle summary');await pg.selectOption('#exmuscle','chest');await pg.waitForTimeout(150);}],['exercise-long','#/exercise/ohext'],['exercise-custom','#/exercise/c1'],['exercise-unbroken','#/exercise/c2'],['routines','#/routines'],['editor','#/editor/long'],['progress','#/progress'],['data','#/data']];
 const VPS=[[320,568],[390,844],[768,1024],[1280,800]];
 let bad=0,checked=0;
 (async()=>{const b=await chromium.launch();
@@ -18,8 +18,9 @@ for(const [w,h] of VPS){
     const c=await b.newContext({viewport:{width:w,height:h}});const pg=await c.newPage();pg.on('dialog',d=>d.accept());
     await pg.addInitScript(({s})=>{if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('lifts.v1',s);}},{s:seed});
     const routes=mode==='draft'?[['home-draft','#/'],['workout','#/workout']]:mode==='unreadable'?[['home-warning','#/']]:ROUTES;
-    for(const [name,hash] of routes){
+    for(const [name,hash,act] of routes){
       await pg.goto(URL+hash);await pg.reload();await pg.waitForSelector('h1');await pg.waitForTimeout(120);
+      if(act){await act(pg);}
       if(name==='workout'){await pg.click('[data-e="1"] [data-act=chk][data-j="0"]');await pg.waitForSelector('#rest:not([hidden])');}
       const bw=await pg.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
       const r=await clashes(pg);checked++;

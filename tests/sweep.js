@@ -1,8 +1,8 @@
 // Visual sweep: every screen, light+dark, 390x844. node tests/sweep.js  (server on :8080, axe-core path via AXE env)
-const nav=async(pg,t)=>{await pg.click('#menu');await pg.click('#tabs a[data-tab='+t+']');};
+const nav=async(pg,t)=>{await pg.click('#menu');await pg.click('#tabs a[data-tab='+t+']');await pg.waitForFunction(()=>innerWidth>=900||getComputedStyle(document.querySelector('#tabs')).visibility==='hidden');};
 const prof=async(pg,id)=>{await pg.click('#menu');await pg.click('#people [data-id='+id+']');};
 const {chromium}=require('playwright');const fs=require('fs');const clashes=require('./clash.js');
-const AXE=fs.readFileSync(process.env.AXE||'/tmp/axe/node_modules/axe-core/axe.min.js','utf8');
+const AXE=fs.readFileSync(process.env.AXE||(()=>{try{return require.resolve('axe-core/axe.min.js');}catch(e){return '/tmp/axe/node_modules/axe-core/axe.min.js';}})(),'utf8');
 const OUT=process.env.OUT||'/tmp/sweep';fs.mkdirSync(OUT,{recursive:true});
 let hard=0;
 async function checks(pg,label){

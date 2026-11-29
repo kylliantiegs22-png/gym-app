@@ -78,4 +78,4 @@ async function run(type,name){
   ok(errs.length===0,name+' no JS errors '+errs.join('|'));
   await pg.screenshot({path:`/tmp/${name}.png`});await b.close();
 }
-(async()=>{await run(chromium,'chromium');await run(webkit,'webkit');console.log(`pass ${pass} fail ${fail}`);process.exit(fail?1:0);})();
+(async()=>{const list=(process.env.BROWSERS||'chromium,webkit').split(',');if(list.includes('chromium'))await run(chromium,'chromium');if(list.includes('webkit'))await run(webkit,'webkit');console.log(`pass ${pass} fail ${fail}`);process.exit(fail?1:0);})();

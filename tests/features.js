@@ -1,0 +1,63 @@
+// Feature checks: week strip, next up, explained progression, deload, muscle insights, library by muscle.
+const {chromium,webkit}=require('playwright');const D=require('../data.js');
+const URL='http://localhost:8080/';let pass=0,fail=0;
+const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL:',m);}};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d);};
+const R={push:{name:'Push',ex:['bench','dbinc','ohp','latraise','pushdown','ohext']},pull:{name:'Pull',ex:['deadlift','latpull','cablerow','facepull','curl','hammer']},legs:{name:'Legs',ex:['squat','rdl','legpress','legcurl','legext','calf']},full:{name:'Full Body',ex:['squat','bench','row','ohp','dbcurl','pushdown']}};
+const L=(n,rid,exId,sets)=>({id:'l'+n+exId,date:ago(n),routineId:rid,name:R[rid].name,entries:[{exId,sets:sets.map(([w,r])=>({w,r,done:true}))}]});
+const seed=logs=>JSON.stringify({app:'lifts',v:1,active:'p1',profiles:{p1:{name:'Me',routines:R,customEx:[],logs,draft:null},p2:{name:'Partner',routines:R,customEx:[],logs:[],draft:null}}});
+async function page(b,logs){const c=await b.newContext({viewport:{width:390,height:844}});const pg=await c.newPage();pg.on('dialog',d=>d.accept());const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+  await pg.addInitScript(({s})=>{if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('lifts.v1',s);}},{s:seed(logs)});
+  await pg.goto(URL);await pg.waitForSelector('.band');return {pg,c,errs};}
+const nav=async(pg,t)=>{await pg.click('#menu');await pg.click('#tabs a[data-tab='+t+']');};
+async function run(type,name){
+  let b;try{b=await type.launch();}catch(e){console.log('skip',name);return;}
+  // 1. week strip + rotation
+  {const {pg,c,errs}=await page(b,[L(2,'legs','squat',[[80,10]]),L(0,'push','bench',[[60,10]])]);
+   ok(await pg.locator('.week .wd').count()===7,name+' week strip has 7 days');
+   ok(await pg.locator('.week .wd.today').count()===1,name+' today is marked');
+   ok(await pg.locator('.week .wdot.on').count()>=1,name+' a workout dot is shown');
+   ok(/workout/.test(await pg.locator('.weeksum').innerText()),name+' weekly summary');
+   const nx=await pg.locator('.nextup .nx-name').innerText();ok(/pull/i.test(nx),name+' next up is Pull after Push ('+nx+')');
+   ok(await pg.locator('.nextup svg.figure .m.p').count()>=2,name+' next-up body map is lit');
+   await pg.click('[data-act=startnext]');await pg.waitForSelector('.set');ok(/pull/i.test(await pg.locator('h1').innerText()),name+' Start next opens that routine');
+   ok(errs.length===0,name+' no JS errors (week) '+errs.join('|'));await c.close();}
+  // 2. no history: first routine, no nudge
+  {const {pg,c}=await page(b,[]);ok(/push/i.test(await pg.locator('.nextup .nx-name').innerText()),name+' empty history starts at the first routine');
+   ok(await pg.locator('.note').count()===0,name+' no muscle nudge with no history');
+   await pg.click('[data-act=startnext]');await pg.waitForSelector('.set');ok(/First time/.test(await pg.locator('.why').first().innerText()),name+' first-time reason');await c.close();}
+  // 3. explained progression
+  {const {pg,c}=await page(b,[L(1,'push','bench',[[100,12],[100,12],[100,12]]),L(1,'push','dbinc',[[30,10],[30,9],[30,9]])]);
+   await pg.click('[data-act=start][data-id=push]');await pg.waitForSelector('.set');
+   ok(/go up 2.5 kg/i.test(await pg.locator('[data-e="0"] .why').innerText()),name+' bench reason says go up 2.5 kg');
+   ok(await pg.inputValue('[data-e="0"] [data-f=w][data-j="0"]')==='102.5',name+' bench opens at 102.5');
+   ok(/keep 30 kg until every set reaches 12/i.test(await pg.locator('[data-e="1"] .why').innerText()),name+' dumbbell reason says keep 30 kg');
+   await pg.reload();await pg.waitForSelector('.set');ok((await pg.locator('.why').count())>=2,name+' reasons survive a reload (draft)');await c.close();}
+  // 4. stall -> deload
+  {const {pg,c}=await page(b,[L(21,'push','bench',[[100,10],[100,9],[100,8]]),L(14,'push','bench',[[100,10],[100,9],[100,8]]),L(7,'push','bench',[[100,9],[100,9],[100,8]])]);
+   await pg.click('[data-act=start][data-id=push]');await pg.waitForSelector('.set');
+   ok(await pg.locator('[data-e="0"] .nudge.deload').count()===1,name+' Deload tag shown');
+   ok(await pg.inputValue('[data-e="0"] [data-f=w][data-j="0"]')==='90',name+' deload weight is 90 kg');
+   ok(/stalled for 3 sessions/i.test(await pg.locator('[data-e="0"] .why').innerText()),name+' stall reason');await c.close();}
+  // 5. untrained muscle nudge
+  {const {pg,c}=await page(b,[L(10,'push','bench',[[60,10]]),L(9,'push','bench',[[60,10]])]);
+   const t=await pg.locator('.note').innerText();ok(/ha(s|ve)n.t had any work/.test(t),name+' nudge shown ('+t.replace(/\n/g,' ')+')');
+   ok(/Pull|Legs|Full Body|Push/.test(t),name+' nudge names a routine that trains it');await c.close();}
+  // 6. progress: last 7 days
+  {const {pg,c}=await page(b,[L(0,'push','bench',[[60,10],[60,10],[60,10]])]);await nav(pg,'progress');await pg.waitForSelector('.gsets');
+   ok(await pg.locator('.gsets .gset').count()===6,name+' six muscle groups listed');
+   const chest=await pg.locator('.gset',{hasText:'Chest'}).innerText();ok(/3/.test(chest),name+' chest shows 3 sets ('+chest.replace(/\n/g,' ')+')');
+   ok(await pg.locator('.fig svg.figure .m.p').count()>=2,name+' trained muscles are lit on the body map');await c.close();}
+  // 7. library: tap a muscle
+  {const {pg,c}=await page(b,[]);await nav(pg,'exercises');await pg.waitForSelector('.exrow');const total=await pg.locator('.exrow').count();
+   await pg.click('details.bymuscle summary');await pg.waitForSelector('svg.figure [data-m=chest]');
+   await pg.locator('svg.figure [data-m=chest]').first().click();await pg.waitForSelector('[data-act=exmclear]');
+   const want=D.BUILTIN.filter(e=>e.primary.includes('chest')).length,got=await pg.locator('.exrow').count();
+   ok(got===want&&got<total,name+' tapping chest lists '+want+' chest exercises (got '+got+')');
+   await pg.selectOption('#exmuscle','quads');const q=D.BUILTIN.filter(e=>e.primary.includes('quads')).length;ok((await pg.locator('.exrow').count())===q,name+' choosing quads via the list');
+   await pg.click('[data-act=exmclear]');ok((await pg.locator('.exrow').count())===total,name+' clearing the muscle filter restores the list');await c.close();}
+  // 8. routines page body maps
+  {const {pg,c}=await page(b,[]);await nav(pg,'routines');await pg.waitForSelector('.card');ok(await pg.locator('.card .nx-fig svg.figure').count()===4,name+' each routine has a body map');await c.close();}
+  await b.close();}
+(async()=>{const list=(process.env.BROWSERS||'chromium,webkit').split(',');if(list.includes('chromium'))await run(chromium,'chromium');if(list.includes('webkit'))await run(webkit,'webkit');console.log(`features: pass ${pass} fail ${fail}`);process.exit(fail?1:0);})();

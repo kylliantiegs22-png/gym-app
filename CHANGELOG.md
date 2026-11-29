@@ -1,0 +1,15 @@
+# Changelog
+
+## Unreleased
+
+- **Home:** a week strip with a dot for each day you trained, a "Next up" card that rotates through your routines (with a body map of what it works), and a nudge when a muscle group has had no work for a week.
+- **Explained progression:** every lift says why it opened at that weight. Three sessions stuck at the same weight with no extra reps now suggests a deload (about 10%); after a break of more than 4 weeks the weight never jumps up.
+- **Muscle insights:** a body map on each routine, a "last 7 days" map with sets per muscle group on Progress, and tap-a-muscle browsing in the exercise library.
+- **Tests:** a GitHub Actions workflow runs the logic, end-to-end, feature, saved-data, screen-sweep and layout-clash tests on every pull request.
+
+## 1.0
+
+- First version: workout logging with weight and rep carry-down, routines, progress, backup and restore, offline home-screen app.
+- 110-exercise library with muscle diagrams (artwork from react-body-highlighter, MIT).
+- Red, maroon and white diagonal design with a slide-out side panel.
+- Rest timer, screen wake lock, mid-workout swap and add, editing past workouts, PR callout.

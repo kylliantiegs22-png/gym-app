@@ -180,3 +180,38 @@ h1,.exname,.rrow .rname,.logrow b,.kicker{overflow-wrap:anywhere}
 #people button{display:block;position:relative;padding-right:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #people button.on::after{position:absolute;right:20px;top:50%;margin-top:-7px}
 @media(min-width:900px){#rest{left:260px}#toast{left:calc(50% + 130px)}}
+
+/* week strip, next up, reasons, insights */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:14px 0 4px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;border-bottom:2px solid var(--line)}
+.wd .wl{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.wd .wn{font-size:18px;font-weight:900}
+.wd.today{border-bottom-color:var(--accent)}.wd.today .wn{color:var(--accent-text)}
+.wd.future .wn{color:var(--mute);font-weight:700}
+.wdot{width:14px;height:8px;background:var(--line);transform:skewX(-20deg)}
+.wdot.on{background:var(--accent)}
+.weeksum{margin:6px 0 2px}
+.block.nextup{display:flex;align-items:center;gap:12px;padding:16px 18px}
+.nx-text{flex:1;min-width:0}
+.nx-name{font-size:28px;font-weight:900;text-transform:uppercase;line-height:1.05;overflow-wrap:anywhere}
+.block .kicker{color:var(--pink)}
+.nx-fig{flex:none;width:78px}
+.nx-go{flex:none}
+.block svg.figure .base{fill:rgba(255,255,255,.2)}
+.block svg.figure .m{fill:rgba(255,255,255,.2)}
+.block svg.figure .m.p{fill:#fff}
+.block svg.figure .m.s{fill:#fff;fill-opacity:.5}
+.block svg.figure .m,.block svg.figure .base{stroke:var(--maroon)}
+.card>.nx-fig{margin-right:4px}
+.why{font-size:13px;line-height:1.4;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);color:var(--ink)}
+.nudge.deload{background:var(--ink);color:var(--bg);margin-left:6px}
+.gsets{margin:8px 0 0}
+.gset{display:grid;grid-template-columns:84px 1fr 32px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.gbar{height:10px;background:var(--line);display:block;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+.gbar i{display:block;height:100%;background:var(--accent)}
+.gset b{text-align:right}
+details.bymuscle{margin:6px 0 0;border-bottom:1px solid var(--line);padding-bottom:12px}
+details.bymuscle summary{display:flex;align-items:center;min-height:44px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;font-size:13px;cursor:pointer;color:var(--accent-text)}
+details.bymuscle .fig{margin:6px auto}
+svg.figure .m[data-m]{cursor:pointer}
+svg.figure .m[data-m]:hover{fill:var(--accent);fill-opacity:.35}
