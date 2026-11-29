@@ -4,7 +4,8 @@ module.exports=async function clashes(pg){
   return pg.evaluate(()=>{
     const out=[];
     const modal=document.body.classList.contains('open'); // side panel open: only the panel is interactive
-    const vis=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'&&+s.opacity>0;};
+    const closedDetails=e=>{const d=e.closest('details');return d&&!d.open&&!e.closest('summary');};
+    const vis=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'&&+s.opacity>0&&!closedDetails(e);};
     const els=[];
     document.querySelectorAll(modal?'#tabs *':'main *, #bar *, #tabs *, #rest *, #banner *').forEach(e=>{
       if(!vis(e)||(e.closest('svg')&&!e.matches('svg'))) return;

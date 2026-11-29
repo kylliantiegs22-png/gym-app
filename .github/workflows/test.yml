@@ -1,0 +1,56 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  chromium:
+    name: Chromium (required)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start the app
+        run: |
+          node serve.js 8080 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8080/ >/dev/null && break; sleep 1; done
+      - name: Logic tests
+        run: node tests/unit.js
+      - name: End to end
+        run: BROWSERS=chromium node tests/e2e.js
+      - name: Features
+        run: BROWSERS=chromium node tests/features.js
+      - name: Saved-data resilience
+        run: node tests/resilience.js
+      - name: Every screen, light and dark (axe, tap size, clashes)
+        run: node tests/sweep.js
+      - name: Layout clash matrix (320 to 1280 px)
+        run: node tests/matrix.js
+
+  webkit:
+    name: WebKit (Safari engine, informational)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - name: Start the app
+        run: |
+          node serve.js 8080 &
+          for i in $(seq 1 30); do curl -sf http://localhost:8080/ >/dev/null && break; sleep 1; done
+      - run: BROWSERS=webkit node tests/e2e.js
+      - run: BROWSERS=webkit node tests/features.js
