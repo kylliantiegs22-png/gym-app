@@ -332,6 +332,15 @@ function updateRest(){ const el=document.getElementById('rest'); if(!el) return;
   if(!on){el.hidden=true;return;} const s=Math.floor((Date.now()-restStart)/1000); el.hidden=false; el.querySelector('span').textContent='Rest '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
 setInterval(updateRest,1000);
 window.addEventListener('storage',ev=>{ if(ev.key===KEY&&ev.newValue){ const prev=S; const n=readStore(false); if(n&&n!==prev){S=n; route();} } });
-if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  const hadController=!!navigator.serviceWorker.controller;
+  // A new version took over: reload to show it, unless a workout is in progress (it is saved either way).
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadController) return; if(P().draft) toast('Update ready. Reopen the app after your workout.'); else location.reload(); });
+  // Newer files arrived in the background: reload into them a moment later (so all of them have landed).
+  let reloadTimer=null;
+  navigator.serviceWorker.addEventListener('message',e=>{ if(e.data!=='lifts-updated') return; clearTimeout(reloadTimer);
+    reloadTimer=setTimeout(()=>{ if(P().draft) toast('Update ready. Reopen the app after your workout.'); else location.reload(); },1500); });
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
 route();
 })();
