@@ -11,7 +11,8 @@
     "test:resilience": "node tests/resilience.js",
     "test:sweep": "node tests/sweep.js",
     "test:matrix": "node tests/matrix.js",
-    "test:persona": "node tests/persona.js"
+    "test:persona": "node tests/persona.js",
+    "test:update": "node tests/update.js"
   },
   "devDependencies": {
     "playwright": "^1.63.0",

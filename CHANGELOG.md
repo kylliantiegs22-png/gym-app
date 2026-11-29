@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Updates now arrive.** GitHub Pages lets browsers reuse files for 10 minutes, and the app's offline copy could keep showing an old version long after a deploy. The app now always checks for newer files, and when it finds them it reloads itself into the new version a moment later (unless a workout is in progress). A new test, `tests/update.js`, proves this by relaunching the browser against a server that behaves like GitHub Pages.
+
 - **Home:** a week strip with a dot for each day you trained, a "Next up" card that rotates through your routines (with a body map of what it works), and a nudge when a muscle group has had no work for a week.
 - **Explained progression:** every lift says why it opened at that weight. Three sessions stuck at the same weight with no extra reps now suggests a deload (about 10%); after a break of more than 4 weeks the weight never jumps up.
 - **Muscle insights:** a body map on each routine, a "last 7 days" map with sets per muscle group on Progress, and tap-a-muscle browsing in the exercise library.
