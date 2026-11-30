@@ -106,6 +106,31 @@ function routineMuscles(getEx, exIds){
   for(const id of exIds){ const m=(typeof musclesOf!=='undefined'?musclesOf:require('./figure.js').musclesOf)(getEx(id)); m.primary.forEach(x=>p.add(x)); m.secondary.forEach(x=>s.add(x)); }
   return {primary:[...p],secondary:[...s].filter(x=>!p.has(x))};
 }
+
+// ---- ideas noted in the app, and how they travel to Claude (a pre-filled GitHub issue) ----
+function sanitizeIdeas(list){
+  return (Array.isArray(list)?list:[]).filter(i=>_isObj(i)&&typeof i.text==='string'&&i.text.trim()).slice(0,500).map((i,n)=>({
+    id:typeof i.id==='string'&&i.id?i.id.slice(0,40):'i'+n, text:i.text.slice(0,1000),
+    date:/^\d{4}-\d{2}-\d{2}$/.test(i.date)?i.date:'1970-01-01', ctx:typeof i.ctx==='string'?i.ctx.slice(0,80):'',
+    by:typeof i.by==='string'?i.by.slice(0,20):'', sent:!!i.sent}));
+}
+const _MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function dayText(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); return m?(+m[3])+' '+_MONTHS[+m[2]-1]:String(iso||''); }
+function noteLine(i){
+  const text=i.text.trim().replace(/@(?=\w)/g,'@\u200b').replace(/\r?\n/g,'\n  ');   // no accidental @mentions
+  const meta=[i.ctx,dayText(i.date),i.by].filter(Boolean).join(', ');
+  return '- [ ] '+(meta?'('+meta+') ':'')+text;
+}
+function feedbackBody(ideas, meta){ return 'Feedback from the Lifts app. <!-- lifts-feedback:v1 -->\n\n'+ideas.map(noteLine).join('\n')+(meta?'\n\n'+meta:''); }
+function feedbackTitle(ideas){ const t=ideas[0].text.trim().replace(/\s+/g,' ').slice(0,60); return 'Feedback: '+t+(ideas.length>1?' (+'+(ideas.length-1)+' more)':''); }
+function feedbackUrl(repo,title,body){ return 'https://github.com/'+repo+'/issues/new?labels=feedback&title='+encodeURIComponent(title)+'&body='+encodeURIComponent(body); }
+// As many notes as fit in one link (browsers limit how long a link can be). A single very long note is shortened.
+function fitFeedback(ideas, repo, meta, maxLen){
+  for(let n=ideas.length;n>0;n--){ const part=ideas.slice(0,n), url=feedbackUrl(repo,feedbackTitle(part),feedbackBody(part,meta)); if(url.length<=maxLen) return {used:part,url,cut:false}; }
+  if(!ideas.length) return null;
+  let t=ideas[0].text; while(t.length>20){ t=t.slice(0,Math.floor(t.length*0.8)); const one=[{...ideas[0],text:t+'…'}], url=feedbackUrl(repo,feedbackTitle(one),feedbackBody(one,meta)); if(url.length<=maxLen) return {used:[ideas[0]],url,cut:true}; }
+  return null;
+}
 function validateImport(obj){
   if(!obj||typeof obj!=='object') return 'Not a Lifts backup file.';
   if(obj.app!=='lifts') return 'Not a Lifts backup file.';
@@ -146,6 +171,6 @@ function sanitizeState(o,defaults){
   const profiles={};let n=0;
   for(const [id,p] of Object.entries(o.profiles)){ if(!_isObj(p)) continue; profiles[id]=sanitizeProfile(p,'Person '+(++n),defaults); }
   const ids=Object.keys(profiles); if(!ids.length) return null;
-  return {app:'lifts',v:typeof o.v==='number'?o.v:1,active:ids.includes(o.active)?o.active:ids[0],profiles};
+  return {app:'lifts',v:typeof o.v==='number'?o.v:1,active:ids.includes(o.active)?o.active:ids[0],profiles,ideas:sanitizeIdeas(o.ideas)};
 }
-if (typeof module!=='undefined') module.exports={weekStrip,nextUp,muscleSets,untrainedNudge,routineMuscles,sessionsOf,MUSCLE_GROUP,MUSCLE_GROUPS,daysBetween,sanitizeState,suggest,lastSession,e1rm,volume,bestByDate,validateImport,stepFor,round};
+if (typeof module!=='undefined') module.exports={sanitizeIdeas,noteLine,feedbackBody,feedbackTitle,feedbackUrl,fitFeedback,dayText,weekStrip,nextUp,muscleSets,untrainedNudge,routineMuscles,sessionsOf,MUSCLE_GROUP,MUSCLE_GROUPS,daysBetween,sanitizeState,suggest,lastSession,e1rm,volume,bestByDate,validateImport,stepFor,round};

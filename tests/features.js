@@ -59,5 +59,42 @@ async function run(type,name){
    await pg.click('[data-act=exmclear]');ok((await pg.locator('.exrow').count())===total,name+' clearing the muscle filter restores the list');await c.close();}
   // 8. routines page body maps
   {const {pg,c}=await page(b,[]);await nav(pg,'routines');await pg.waitForSelector('.card');ok(await pg.locator('.card .nx-fig svg.figure').count()===4,name+' each routine has a body map');await c.close();}
+  // 9. ideas for Claude
+  {const {pg,c,errs}=await page(b,[]);
+   await pg.evaluate(()=>{window.__opened=[];window.open=u=>{window.__opened.push(u);return null;};});
+   await pg.click('[data-act=startnext]');await pg.waitForSelector('.set');
+   await pg.fill('[data-e="0"] [data-f=w][data-j="0"]','61');                       // something half-typed on the workout screen
+   await pg.click('#idea-btn');await pg.waitForSelector('#idea-dialog[open]');
+   ok(/Workout/.test(await pg.locator('#idea-ctx').innerText()),name+' idea box says which screen it is from');
+   await pg.click('[data-act=ideasave]');ok(await pg.locator('#idea-dialog[open]').count()===1,name+' empty idea is not saved');
+   await pg.fill('#idea-text','The + Set button is too close to the count\nand more room please @someone');await pg.click('[data-act=ideasave]');
+   ok(await pg.locator('#idea-dialog[open]').count()===0,name+' idea box closes after saving');
+   ok(/push/i.test(await pg.locator('h1').innerText())&&await pg.inputValue('[data-e="0"] [data-f=w][data-j="0"]')==='61',name+' workout screen untouched by noting an idea');
+   await pg.click('#idea-btn');await pg.waitForSelector('#idea-dialog[open]');await pg.fill('#idea-text','discard me');await pg.keyboard.press('Escape');
+   ok(await pg.locator('#idea-dialog[open]').count()===0,name+' Escape closes the box');
+   await nav(pg,'ideas');await pg.waitForSelector('.idea');
+   ok(await pg.locator('.idea').count()===1,name+' only the saved idea is listed (Escape did not save)');
+   ok(/Workout · Push/.test(await pg.locator('.idea .mute').innerText()),name+' idea remembers the screen ('+(await pg.locator('.idea .mute').innerText())+')');
+   await pg.click('#menu');await pg.click('#tabs .side-idea');await pg.waitForSelector('#idea-dialog[open]');await pg.fill('#idea-text','Add a plate calculator');await pg.click('[data-act=ideasave]');
+   await pg.waitForFunction(()=>document.querySelectorAll('.idea').length===2);ok(true,name+' second idea from the side panel');
+   await pg.click('[data-act=sendclaude]');
+   const url=await pg.evaluate(()=>window.__opened[0]);ok(!!url&&url.startsWith('https://github.com/kylliantiegs22-png/gym-app/issues/new?labels=feedback&title='),name+' send opens a GitHub new-issue link');
+   const dec=decodeURIComponent(url||'');ok(/The \+ Set button is too close/.test(dec)&&/Add a plate calculator/.test(dec)&&/lifts-feedback:v1/.test(dec),name+' link carries both ideas');
+   ok(/Workout · Push/.test(dec)&&!/@someone/.test(dec),name+' link has the screen and defuses @mentions');
+   ok(!/62\.5|"profiles"|logs/.test(dec),name+' no workout data in the link');
+   ok(await pg.locator('.note:has-text("Did you press Submit")').count()===1,name+' asks whether it was submitted');
+   await pg.click('[data-act=sentyes]');await pg.waitForSelector('h2:has-text("Sent (2)")');ok(await pg.locator('h2:has-text("To send (0)")').count()===1,name+' both ideas marked as sent');
+   await pg.reload();await pg.waitForSelector('.idea');ok(await pg.locator('.idea').count()===2,name+' ideas survive a reload');
+   const st=await pg.evaluate(()=>JSON.parse(localStorage.getItem('lifts.v1')));ok(Array.isArray(st.ideas)&&st.ideas.length===2,name+' ideas are part of the saved data (and so of the backup)');
+   await pg.locator('.idea').first().locator('[data-act=ideaedit]').click();await pg.waitForSelector('#idea-dialog[open]');await pg.fill('#idea-text','Edited idea');await pg.click('[data-act=ideasave]');
+   await pg.waitForSelector('h2:has-text("To send (1)")');ok(true,name+' editing a sent idea makes it ready to send again');
+   await pg.locator('.idea').first().locator('[data-act=ideadel]').click();await pg.waitForSelector('h2:has-text("To send (0)")');ok(true,name+' delete');
+   ok(errs.length===0,name+' no JS errors (ideas) '+errs.join('|'));await c.close();}
+  // 10. many ideas: only as many as fit one link are sent
+  {const {pg,c}=await page(b,[]);await pg.evaluate(()=>{
+     const s=JSON.parse(localStorage.getItem('lifts.v1'));s.ideas=Array.from({length:40},(_,i)=>({id:'n'+i,text:'Idea '+i+' '+'long words '.repeat(30),date:'2026-11-29',ctx:'Home',by:'Me',sent:false}));localStorage.setItem('lifts.v1',JSON.stringify(s));});
+   await pg.reload();await nav(pg,'ideas');await pg.waitForSelector('.idea');await pg.evaluate(()=>{window.__opened=[];window.open=u=>{window.__opened.push(u);return null;};});await pg.click('[data-act=sendclaude]');
+   const u=await pg.evaluate(()=>window.__opened[0]);ok(u&&u.length<=7000,name+' link stays under the length limit ('+(u||'').length+')');
+   await pg.click('[data-act=sentyes]');const left=await pg.locator('h2:has-text("To send")').innerText();ok(!/\(0\)/.test(left),name+' ideas that did not fit stay to send ('+left+')');await c.close();}
   await b.close();}
 (async()=>{const list=(process.env.BROWSERS||'chromium,webkit').split(',');if(list.includes('chromium'))await run(chromium,'chromium');if(list.includes('webkit'))await run(webkit,'webkit');console.log(`features: pass ${pass} fail ${fail}`);process.exit(fail?1:0);})();

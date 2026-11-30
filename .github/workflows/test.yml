@@ -24,6 +24,8 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://localhost:8080/ >/dev/null && break; sleep 1; done
       - name: Logic tests
         run: node tests/unit.js
+      - name: Feedback reader (ignores strangers)
+        run: node tests/feedback-script.js
       - name: End to end
         run: BROWSERS=chromium node tests/e2e.js
       - name: Features

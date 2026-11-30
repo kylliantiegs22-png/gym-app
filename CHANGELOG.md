@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Ideas for Claude.** An **Idea** button at the top of every screen opens a quick note box over whatever you are doing (a half-typed workout is untouched) and remembers which screen it was written on. **Ideas** in the side panel lists them, with Edit and Delete, and **Send to Claude** opens a ready-written GitHub note (labelled `feedback`) to press Submit on; Copy and Share also work. Claude reads them with `node scripts/feedback.mjs` when asked, ignores notes from strangers, and `CLAUDE.md` tells future sessions how to turn ideas into changes. Notes are part of the backup file.
+
 - **Updates now arrive.** GitHub Pages lets browsers reuse files for 10 minutes, and the app's offline copy could keep showing an old version long after a deploy. The app now always checks for newer files, and when it finds them it reloads itself into the new version a moment later (unless a workout is in progress). A new test, `tests/update.js`, proves this by relaunching the browser against a server that behaves like GitHub Pages.
 
 - **Home:** a week strip with a dot for each day you trained, a "Next up" card that rotates through your routines (with a body map of what it works), and a nudge when a muscle group has had no work for a week.

@@ -19,6 +19,7 @@
 <header id="bar">
   <button id="menu" data-act="menu" aria-label="Menu" aria-controls="tabs" aria-expanded="false"><i></i><i></i><i></i></button>
   <span class="wordmark">LIFTS</span>
+  <button id="idea-btn" data-act="idea" aria-label="Note an idea">Idea</button>
   <span id="who" aria-live="polite"></span>
 </header>
 <div id="scrim" data-act="closemenu"></div>
@@ -31,12 +32,23 @@
   <a href="#/exercises" data-tab="exercises">Exercises</a>
   <a href="#/progress" data-tab="progress">Progress</a>
   <a href="#/routines" data-tab="routines">Routines</a>
+  <a href="#/ideas" data-tab="ideas">Ideas</a>
   <a href="#/data" data-tab="data">Data</a>
+  <button class="side-idea" data-act="idea">Note an idea</button>
   <div id="side-status"></div>
 </nav>
 <div id="banner"></div>
 <main id="app" aria-live="polite"></main>
 <div id="rest" data-testid="rest-timer" hidden><span></span><button class="small" data-act="restclear" aria-label="Clear rest timer">✕</button></div>
+<dialog id="idea-dialog" aria-labelledby="idea-title">
+  <form id="idea-form" method="dialog">
+    <h2 id="idea-title">Note an idea</h2>
+    <p class="mute" id="idea-ctx"></p>
+    <label class="mute" for="idea-text">What would make the app better?</label>
+    <textarea id="idea-text" rows="5" maxlength="1000"></textarea>
+    <div class="row" style="margin-top:14px"><button type="button" class="primary" data-act="ideasave">Save</button><button type="button" data-act="ideacancel">Cancel</button></div>
+  </form>
+</dialog>
 <div id="toast" role="status"></div>
 <script src="data.js"></script>
 <script src="body-art.js"></script>

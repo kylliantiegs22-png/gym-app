@@ -117,6 +117,9 @@ const STEP_LABEL = { barbell:'2.5 kg', dumbbell:'2 kg', machine:'5 kg', cable:'5
 const TIMED = ['plank','sideplank','hollow','farmer']; // logged in seconds, not reps
 const BUILTIN = EX_LINES.map(l => { const [id,name,equip,muscle,pri,sec,cue] = l.split('|');
   return {id,name,equip,muscle,primary:pri?pri.split(','):[],secondary:sec?sec.split(','):[],cue,timed:TIMED.includes(id)}; });
+// Where ideas noted in the app are sent (a GitHub issue in this repo), and the app version shown in them.
+const FEEDBACK_REPO = 'kylliantiegs22-png/gym-app';
+const APP_VERSION = '1.2';
 const DEFAULT_ROUTINES = {
  push:{name:'Push',ex:['bench','dbinc','ohp','latraise','pushdown','ohext']},
  pull:{name:'Pull',ex:['deadlift','latpull','cablerow','facepull','curl','hammer']},
