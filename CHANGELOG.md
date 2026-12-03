@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **This week's muscle map on Home.** A body map that starts blank every Monday and lights up as you train, brighter the more sets a muscle gets (1–3 sets dim, 4–6 stronger, 7+ full). It counts the muscle groups trained (of 6), lists what is still to hit, and when all six have had work the whole figure glows once that week.
+- **Glow-up after a workout.** Finish a workout and Home shows the muscles you just worked lighting up, with "Just lit up: Legs". It plays once, not every visit, and is off under "reduce motion".
+
 - **New look: graphite and crimson.** The app is now dark graphite with one crimson accent (the old maroon and pink tints are gone). A matching light version is available. **Data → Appearance** switches between Dark (the default), Light and Match phone; it is saved on the phone only and is not part of the backup. The home-screen icon, status bar and splash colour match.
 - **Beat last time.** Each set shows what you did in that same spot last session ("Last time 100 × 12"). While you type, it lights up when you are ahead ("Beating last time · +1 rep"), ticked sets say "Beat last time", and the finish message says how many sets beat last time. Weight and reps are compared fairly (a lighter weight for many more reps counts), timed holds compare seconds, bodyweight compares reps, and nothing is shown the first time you do an exercise.
 

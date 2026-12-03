@@ -154,6 +154,18 @@ function beatCount(logs, entries, getEx){
     e.sets.forEach((s,j)=>{ if(!s.done) return; const b=beatInfo(last.sets,j,s.w,s.r,ex); if(b&&b.status){ total++; if(b.status==='beat') beat++; } }); }
   return {beat,total};
 }
+
+// ---- the week's muscle map (Monday to Sunday) ----
+function weekStart(todayISO){ const t=new Date(todayISO+'T00:00:00Z'), dow=(t.getUTCDay()+6)%7; return new Date(t.getTime()-dow*864e5).toISOString().slice(0,10); }
+// sets of each muscle (primary muscles only) since Monday, how bright each should glow (1 to 3), and which groups are trained / still to hit
+function weekMuscles(logs, getEx, todayISO){
+  const start=weekStart(todayISO), sets={};
+  for(const l of logs){ if(l.date<start||l.date>todayISO) continue;
+    for(const e of l.entries){ const n=e.sets.filter(s=>s.done).length; if(!n) continue; for(const m of _primary(getEx,e.exId)) sets[m]=(sets[m]||0)+n; } }
+  const levels={}, groups=new Set();
+  for(const [m,n] of Object.entries(sets)){ levels[m]=n>=7?3:n>=4?2:1; if(MUSCLE_GROUP[m]) groups.add(MUSCLE_GROUP[m]); }
+  return {start,sets,levels,trained:MUSCLE_GROUPS.filter(g=>groups.has(g)),missing:MUSCLE_GROUPS.filter(g=>!groups.has(g))};
+}
 function validateImport(obj){
   if(!obj||typeof obj!=='object') return 'Not a Lifts backup file.';
   if(obj.app!=='lifts') return 'Not a Lifts backup file.';
@@ -196,4 +208,4 @@ function sanitizeState(o,defaults){
   const ids=Object.keys(profiles); if(!ids.length) return null;
   return {app:'lifts',v:typeof o.v==='number'?o.v:1,active:ids.includes(o.active)?o.active:ids[0],profiles,ideas:sanitizeIdeas(o.ideas)};
 }
-if (typeof module!=='undefined') module.exports={beatInfo,beatCount,sanitizeIdeas,noteLine,feedbackBody,feedbackTitle,feedbackUrl,fitFeedback,dayText,weekStrip,nextUp,muscleSets,untrainedNudge,routineMuscles,sessionsOf,MUSCLE_GROUP,MUSCLE_GROUPS,daysBetween,sanitizeState,suggest,lastSession,e1rm,volume,bestByDate,validateImport,stepFor,round};
+if (typeof module!=='undefined') module.exports={weekStart,weekMuscles,beatInfo,beatCount,sanitizeIdeas,noteLine,feedbackBody,feedbackTitle,feedbackUrl,fitFeedback,dayText,weekStrip,nextUp,muscleSets,untrainedNudge,routineMuscles,sessionsOf,MUSCLE_GROUP,MUSCLE_GROUPS,daysBetween,sanitizeState,suggest,lastSession,e1rm,volume,bestByDate,validateImport,stepFor,round};

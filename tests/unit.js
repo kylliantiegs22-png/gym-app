@@ -114,3 +114,16 @@ console.log('unit ok');
  const entries=[{exId:'bench',sets:[{w:100,r:13,done:true},{w:100,r:11,done:true},{w:100,r:9,done:true},{w:100,r:12,done:false}]},{exId:'squat',sets:[{w:60,r:10,done:true}]}];
  const bc=L.beatCount(logs,entries,ex);assert.deepEqual(bc,{beat:1,total:3},'only done sets with something to compare count: '+JSON.stringify(bc));
  console.log('beat ok');}
+{// --- the week's muscle map
+ const D=require('../data.js'),get=id=>D.BUILTIN.find(e=>e.id===id)||{muscle:'Custom'};
+ const lg=(date,exId,n)=>({id:date+exId,date,routineId:'x',entries:[{exId,sets:Array.from({length:n},()=>({w:50,r:10,done:true}))}]});
+ assert.equal(L.weekStart('2026-12-03'),'2026-11-30','Thursday: week began Monday');assert.equal(L.weekStart('2026-11-30'),'2026-11-30','Monday is its own week start');assert.equal(L.weekStart('2026-12-06'),'2026-11-30','Sunday still belongs to that week');assert.equal(L.weekStart('2026-12-07'),'2026-12-07','next Monday starts a new week');
+ let w=L.weekMuscles([],get,'2026-12-03');assert.deepEqual(w.trained,[]);assert.equal(w.missing.length,6);assert.deepEqual(w.levels,{});
+ w=L.weekMuscles([lg('2026-11-29','bench',9),lg('2026-12-01','bench',3),lg('2026-12-02','squat',4)],get,'2026-12-03');
+ assert.equal(w.sets.chest,3,'last Sunday (before Monday) is not counted');assert.equal(w.levels.chest,1);assert.equal(w.levels.quads,2);
+ assert.deepEqual(w.trained,['Chest','Legs']);assert.deepEqual(w.missing,['Back','Shoulders','Arms','Core']);
+ w=L.weekMuscles([lg('2026-12-01','bench',7)],get,'2026-12-03');assert.equal(w.levels.chest,3,'7+ sets is full brightness');
+ assert.equal(L.weekMuscles([lg('2026-12-05','bench',3)],get,'2026-12-03').trained.length,0,'future-dated logs are ignored');
+ const all=[lg('2026-12-01','bench',3),lg('2026-12-01','row',3),lg('2026-12-01','ohp',3),lg('2026-12-02','curl',3),lg('2026-12-02','squat',3),lg('2026-12-02','plank',3)];
+ w=L.weekMuscles(all,get,'2026-12-03');assert.deepEqual(w.missing,[],'all six groups trained: a full week');assert.equal(w.trained.length,6);
+ console.log('week map ok');}

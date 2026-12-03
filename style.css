@@ -288,3 +288,22 @@ button:active:not(:disabled){transform:scale(.96)}
 .ghost.match{color:var(--ink)}
 .ghost.beat{color:var(--accent-text);font-weight:800}
 .ghost.beat::before{content:"";display:inline-block;width:0;height:0;border:5px solid transparent;border-bottom:8px solid currentColor;border-top:0;margin-right:7px;vertical-align:1px}
+
+/* ===== the week's muscle map ===== */
+.weekmap{margin-top:8px}
+.wm-row{display:flex;align-items:center;gap:14px}
+.wm-fig{flex:none;width:176px}
+.wm-text{flex:1;min-width:0}
+.wm-count b{font-size:48px;line-height:1;font-weight:900;letter-spacing:-.03em}
+.wm-count span{font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.weekmap.full .wm-count b{color:var(--accent-text)}
+.wm-fresh{margin-top:8px;font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--accent-text)}
+svg.figure .m.l1{fill:var(--accent);fill-opacity:.38}
+svg.figure .m.l2{fill:var(--accent);fill-opacity:.68}
+svg.figure .m.l3{fill:var(--accent);fill-opacity:1}
+svg.figure:not(.mini-fig) .m.l3{filter:drop-shadow(0 0 2.5px var(--accent))}
+@keyframes glowUp{0%{filter:brightness(2.6) drop-shadow(0 0 0 rgba(var(--glow),0))}30%{filter:brightness(1.8) drop-shadow(0 0 9px rgba(var(--glow),.95))}100%{filter:brightness(1) drop-shadow(0 0 2.5px rgba(var(--glow),.8))}}
+@keyframes fullGlow{0%,100%{filter:none}40%{filter:drop-shadow(0 0 14px rgba(var(--glow),.9))}}
+svg.figure:not(.mini-fig) .m.fresh{animation:glowUp 1.5s ease-out .4s both}
+.weekmap.celebrate svg.figure{animation:fullGlow 1.8s ease-out .6s}
+.wm-count{display:flex;align-items:baseline;gap:8px;line-height:1;margin-bottom:8px}

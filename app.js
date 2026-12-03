@@ -80,6 +80,17 @@ function nextUpHTML(p){
   const when=ago===null?'Not done yet':ago===0?'Done today':ago===1?'Last done yesterday':'Last done '+ago+' days ago';
   return `<div class="block nextup"><div class="nx-text"><div class="kicker">Next up</div><div class="nx-name">${esc(r.name)}</div><div class="mute">${esc(when)} · ${r.ex.length} exercises</div></div><span class="nx-fig">${figure({primary:m.primary,secondary:m.secondary},{mini:true})}</span><button class="primary nx-go" data-act="startnext" data-id="${esc(nx.id)}">Start</button></div>`;
 }
+let freshMuscles=[];            // muscles worked in the workout just finished: they glow up on the next Home
+function weekMapHTML(p){
+  const w=weekMuscles(p.logs,exById,today()), fresh=freshMuscles; freshMuscles=[];
+  const full=w.trained.length===MUSCLE_GROUPS.length;
+  let celebrate=false; if(full){ try{ if(localStorage.getItem('lifts.celebrated')!==w.start){ celebrate=true; localStorage.setItem('lifts.celebrated',w.start); } }catch(e){} }
+  const msg=!w.trained.length?'Nothing yet this week. Your first workout lights it up.':full?'Full week. Every muscle group has had work.':'Still to hit: '+w.missing.join(' · ');
+  const label='Muscles trained this week: '+(w.trained.join(', ')||'none yet')+'. Still to hit: '+(w.missing.join(', ')||'nothing')+'.';
+  const freshGroups=[...new Set(fresh.map(m=>MUSCLE_GROUP[m]).filter(Boolean))];
+  return `<section class="weekmap${full?' full':''}${celebrate?' celebrate':''}"><h2>This week</h2><div class="wm-row"><div class="wm-fig">${figure({primary:[],secondary:[]},{levels:w.levels,fresh,label})}</div>
+    <div class="wm-text"><div class="wm-count"><b>${w.trained.length}</b><span> of ${MUSCLE_GROUPS.length} groups</span></div><div class="mute">${esc(msg)}</div>${freshGroups.length?`<div class="wm-fresh">Just lit up: ${esc(freshGroups.join(', '))}</div>`:''}</div></div></section>`;
+}
 function nudgeHTML(p){
   const n=untrainedNudge(p.logs,p.routines,exById,today()); if(!n) return '';
   const verb=['Shoulders','Arms','Legs'].includes(n.group)?'haven’t':'hasn’t';
@@ -93,6 +104,7 @@ function home(){
   ${weekHTML(p)}
   ${p.draft?`<div class="block"><b>Workout in progress</b><div class="mute">${esc(p.routines[p.draft.routineId]?.name||'Workout')} · ${p.draft.date}</div><div class="row" style="margin-top:12px"><button class="primary grow" data-act="goto" data-to="#/workout">Resume</button><button class="danger" data-act="discard">Discard</button></div></div>`:''}
   ${nextUpHTML(p)}
+  ${weekMapHTML(p)}
   ${nudgeHTML(p)}
   <h2>${p.draft?'Pick a session':'Or pick another session'}</h2>
   <div class="rows">${Object.entries(p.routines).map(([id,r],i)=>{const last=[...p.logs].reverse().find(l=>l.routineId===id);return `<div class="rrow"><span class="idx"><b>${String(i+1).padStart(2,'0')}</b></span><div class="grow"><b class="rname">${esc(r.name)}</b><div class="mute">${r.ex.length} exercises${last?' · last '+shortDate(last.date):''}</div></div><button class="primary" data-act="start" data-id="${id}" ${p.draft?'disabled':''}>Start</button></div>`}).join('')}</div>
@@ -156,6 +168,7 @@ function finish(){
   const bc=d.editId?{beat:0,total:0}:beatCount(p.logs,d.entries.map(e=>({exId:e.exId,sets:e.sets.filter(s=>s.done)})),exById);
   const idx=d.editId?p.logs.findIndex(l=>l.id===d.editId):-1;
   if(idx>=0) p.logs[idx]={...p.logs[idx],entries}; else p.logs.push({id:uid(),date:d.date,routineId:d.routineId,name:p.routines[d.routineId]?.name,entries});
+  if(!d.editId) freshMuscles=[...new Set(entries.flatMap(e=>musclesOf(exById(e.exId)).primary))];
   p.draft=null; restStart=0; wkPick=null; wkQuery=''; save();
   toast(d.editId?'Changes saved':'Workout saved'+(bc.beat?' · '+bc.beat+' of '+bc.total+' sets beat last time':'')+(prs.length?' · New PR: '+prs.slice(0,2).join(', ')+(prs.length>2?' +'+(prs.length-2):''):'')); location.hash='#/';
 }

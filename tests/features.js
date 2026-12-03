@@ -121,5 +121,29 @@ async function run(type,name){
    await pg.reload();await pg.waitForSelector('.band');t=await th();ok(t.t==='light',name+' the choice is remembered after a reload');
    const st=await pg.evaluate(()=>localStorage.getItem('lifts.v1')||'');ok(!/theme/.test(st),name+' appearance is not part of the backup data');
    await nav(pg,'data');await pg.click('[data-act=theme][data-v=auto]');ok((await th()).t==='auto',name+' Match phone');await c.close();}
+  // 13. the week's muscle map on Home
+  {const many=(n,exId,k)=>L(n,'push',exId,Array.from({length:k},()=>[50,10]));
+   {const {pg,c}=await page(b,[]);
+    ok(await pg.locator('.weekmap').count()===1,name+' Home has a "This week" muscle map');
+    ok(/Nothing yet this week/.test(await pg.locator('.weekmap').innerText())&&await pg.locator('.weekmap .m.l1, .weekmap .m.l2, .weekmap .m.l3').count()===0,name+' an empty week is a blank map');await c.close();}
+   {const {pg,c}=await page(b,[many(0,'bench',3),many(0,'row',8)]);
+    ok((await pg.locator('.wm-count b').innerText())==='2',name+' two groups trained (chest, back)');
+    const t=await pg.locator('.weekmap').innerText();ok(/Still to hit: .*Legs/i.test(t)&&!/Still to hit: .*Chest/i.test(t),name+' lists the groups still to hit ('+t.replace(/\n/g,' ')+')');
+    ok(await pg.locator('.weekmap .m.l1').count()>0&&await pg.locator('.weekmap .m.l3').count()>0,name+' muscles glow at different strengths (3 sets dim, 8 sets bright)');
+    ok(/Chest/.test(await pg.locator('.weekmap svg.figure').getAttribute('aria-label')),name+' the map has a text description');
+    ok(await pg.locator('.weekmap.full').count()===0,name+' not a full week yet');await c.close();}
+   {const {pg,c}=await page(b,[many(0,'bench',3),many(0,'row',3),many(0,'ohp',3),many(0,'curl',3),many(0,'squat',3),L(0,'full','plank',[[0,40],[0,40],[0,40]])]);
+    ok(await pg.locator('.weekmap.full').count()===1&&/Full week/i.test(await pg.locator('.weekmap').innerText()),name+' all six groups trained is a full week');
+    ok(await pg.locator('.weekmap.celebrate').count()===1,name+' the full-week glow plays the first time');
+    await pg.reload();await pg.waitForSelector('.weekmap');ok(await pg.locator('.weekmap.celebrate').count()===0&&await pg.locator('.weekmap.full').count()===1,name+' but only once that week');await c.close();}}
+  // 14. glow-up after a workout
+  {const {pg,c}=await page(b,[]);await pg.click('[data-act=startnext]');await pg.waitForSelector('.set');
+   await pg.fill('[data-e="0"] [data-f=w][data-j="0"]','60');await pg.fill('[data-e="0"] [data-f=r][data-j="0"]','10');await pg.click('[data-e="0"] [data-act=chk][data-j="0"]');
+   await pg.click('[data-act=finish]');await pg.waitForSelector('.weekmap .wm-fresh');
+   ok(/Just lit up: Chest/i.test(await pg.locator('.wm-fresh').innerText()),name+' after finishing, Home says which groups just lit up ('+await pg.locator('.wm-fresh').innerText()+')');
+   const f=await pg.locator('.weekmap .m.fresh').count();ok(f>=2,name+' the muscles worked are marked to glow up ('+f+' shapes)');
+   ok(await pg.evaluate(()=>getComputedStyle(document.querySelector('.weekmap .m.fresh')).animationName)==='glowUp',name+' with the glow-up animation');
+   ok(await pg.locator('.weekmap .m.l1').count()>0,name+' and they stay lit afterwards');
+   await nav(pg,'progress');await nav(pg,'home');await pg.waitForSelector('.weekmap');ok(await pg.locator('.wm-fresh').count()===0&&await pg.locator('.weekmap .m.fresh').count()===0,name+' the glow-up plays once, not every visit');await c.close();}
   await b.close();}
 (async()=>{const list=(process.env.BROWSERS||'chromium,webkit').split(',');if(list.includes('chromium'))await run(chromium,'chromium');if(list.includes('webkit'))await run(webkit,'webkit');console.log(`features: pass ${pass} fail ${fail}`);process.exit(fail?1:0);})();
