@@ -76,3 +76,21 @@ console.log('unit ok');
  assert(n&&n.days>=7&&n.routine,'a routine that trains it is suggested');
  const rm=L.routineMuscles(get,['bench','ohp']);assert(rm.primary.includes('chest')&&rm.primary.includes('shoulders')&&!rm.secondary.includes('shoulders'),'a muscle is never both');
  console.log('insights ok');}
+{// --- ideas noted in the app
+ const I=L.sanitizeIdeas([null,5,{text:{}},{text:'  '},{text:'ok',date:'2026-11-29',ctx:'Workout · Push',by:'Me',sent:1,id:'a'},{text:'x'.repeat(2000)}]);
+ assert.equal(I.length,2);assert.equal(I[0].sent,true);assert.equal(I[1].text.length,1000);assert.equal(I[1].date,'1970-01-01');assert.deepEqual(L.sanitizeIdeas('nope'),[]);
+ assert.deepEqual(L.sanitizeState({profiles:{a:{}}},require('../data.js').DEFAULT_ROUTINES).ideas,[]);
+ assert.equal(L.sanitizeState({profiles:{a:{}},ideas:[{text:'keep me'}]},require('../data.js').DEFAULT_ROUTINES).ideas[0].text,'keep me');
+ const notes=[{text:'The + Set button is too close to the count',date:'2026-11-29',ctx:'Workout · Push',by:'Me'},{text:'Add a plate calculator.\nAsk @someone about it',date:'2026-11-30',ctx:'Home',by:'Partner'}];
+ assert.equal(L.dayText('2026-11-29'),'29 Nov');
+ const body=L.feedbackBody(notes,'App: Lifts 1.2');
+ assert(/lifts-feedback:v1/.test(body)&&/- \[ \] \(Workout · Push, 29 Nov, Me\) The \+ Set button/.test(body),body);
+ assert(!/@someone/.test(body),'mentions are defused');assert(/\n  Ask @\u200bsomeone/.test(body),'continuation lines are indented under the note');assert(/App: Lifts 1.2$/.test(body));
+ assert.equal(L.feedbackTitle(notes),'Feedback: The + Set button is too close to the count (+1 more)');assert.equal(L.feedbackTitle([notes[0]]).includes('more'),false);
+ const u=L.feedbackUrl('o/r','T t','a&b #1');assert.equal(u,'https://github.com/o/r/issues/new?labels=feedback&title=T%20t&body=a%26b%20%231');
+ let f=L.fitFeedback(notes,'o/r','App: Lifts',7000);assert.equal(f.used.length,2);assert(!f.cut&&f.url.length<=7000);
+ const many=Array.from({length:60},(_,i)=>({text:'Idea number '+i+' '+'word '.repeat(20),date:'2026-11-29',ctx:'Home',by:'Me'}));
+ f=L.fitFeedback(many,'o/r','App',3000);assert(f.used.length>0&&f.used.length<60&&f.url.length<=3000,'only as many as fit: '+f.used.length);assert.equal(f.used[0].text,many[0].text,'oldest first');
+ f=L.fitFeedback([{text:'é'.repeat(1000),date:'2026-11-29'}],'o/r','App',4000);assert(f&&f.cut&&f.url.length<=4000&&/…/.test(decodeURIComponent(f.url)),'a huge note is shortened');
+ assert.equal(L.fitFeedback([],'o/r','',7000),null);
+ console.log('ideas ok');}

@@ -12,7 +12,9 @@
     "test:sweep": "node tests/sweep.js",
     "test:matrix": "node tests/matrix.js",
     "test:persona": "node tests/persona.js",
-    "test:update": "node tests/update.js"
+    "test:update": "node tests/update.js",
+    "test:feedback": "node tests/feedback-script.js",
+    "feedback": "node scripts/feedback.mjs"
   },
   "devDependencies": {
     "playwright": "^1.63.0",

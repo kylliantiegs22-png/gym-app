@@ -17,6 +17,8 @@ add('routine ex not array',s=>{s.profiles.p1.routines={push:{name:'Push',ex:'ben
 add('routine references unknown exercise',s=>{s.profiles.p1.routines.push.ex=['nope','bench'];});
 add('draft malformed',s=>{s.profiles.p1.draft={routineId:'push',date:'x',entries:[null,{exId:'bench',sets:'no'}]};});
 add('draft routine deleted',s=>{s.profiles.p1.draft={routineId:'gone',date:'2026-01-01',entries:[{exId:'bench',sets:[{w:1,r:1,done:false}]}]};});
+add('ideas garbage',s=>{s.ideas=[null,5,'x',{text:{}},{text:'keep'},{text:'a'.repeat(5000),date:12}];});
+add('ideas not an array',s=>{s.ideas={a:1};});
 add('newer version',s=>{s.v=99;s.extra={a:1};});
 add('older, no version/app field',s=>{delete s.v;});
 add('huge log history',s=>{const l=s.profiles.p1.logs[0];s.profiles.p1.logs=Array.from({length:3000},(_,i)=>({...l,id:'l'+i}));});
@@ -38,7 +40,7 @@ async function drive(pg){
   if(await pg.locator('[data-act=discard]').count())await pg.click('[data-act=discard]'); // use the app: start, log, finish, visit all tabs
   await pg.click('[data-act=start]');await pg.waitForSelector('.set',{timeout:4000});
   await pg.fill('[data-f=w][data-j="0"]','50');await pg.fill('[data-f=r][data-j="0"]','10');await pg.click('[data-act=chk][data-j="0"]');await pg.click('[data-act=finish]');
-  for(const t of ['progress','routines','data','home']){await nav(pg,t);await pg.waitForTimeout(80);const h=await healthy(pg);if(h)return t+': '+h;}return null;}
+  for(const t of ['progress','routines','ideas','data','home']){await nav(pg,t);await pg.waitForTimeout(80);const h=await healthy(pg);if(h)return t+': '+h;}return null;}
 (async()=>{const b=await chromium.launch();
 for(const sc of S){const {pg,c,errs}=await open(b,sc.seed);let prob=await healthy(pg);
   if(!prob){try{prob=await drive(pg);}catch(e){prob='drive: '+e.message.split('\n')[0];}}

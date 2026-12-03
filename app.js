@@ -8,7 +8,7 @@ const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slic
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 
 function freshProfile(name){return {name,routines:JSON.parse(JSON.stringify(DEFAULT_ROUTINES)),customEx:[],logs:[],draft:null};}
-function fresh(){return {app:'lifts',v:1,active:'p1',profiles:{p1:freshProfile('Me'),p2:freshProfile('Partner')}};}
+function fresh(){return {app:'lifts',v:1,active:'p1',profiles:{p1:freshProfile('Me'),p2:freshProfile('Partner')},ideas:[]};}
 let S,loadWarning='',saveFailed=false;
 function readStore(keepCorrupt){
   let raw=null;
@@ -57,7 +57,7 @@ function drawer(){
 function draw(){
   const h=(location.hash||'#/').slice(2); const [page,arg]=h.split('/');
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.tab===(page||'home')||(page==='workout'&&a.dataset.tab==='home')||(page==='editor'&&a.dataset.tab==='routines')||(page==='exercise'&&a.dataset.tab==='exercises')));
-  ({'':home,home,workout,routines:routinesPage,editor,progress,data:dataPage,exercises,exercise}[page]||home)(arg);
+  ({'':home,home,workout,routines:routinesPage,editor,progress,data:dataPage,exercises,exercise,ideas:ideasPage}[page]||home)(arg);
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
@@ -164,6 +164,47 @@ function editor(id){
   <h2>${edSwap!==null?'Swap with…':'Add exercise'}</h2><input id="edq" placeholder="Search name or muscle" value="${esc(edQuery)}" aria-label="Search exercises">
   <div class="list">${matches.map(e=>`<button data-act="pick" data-id="${id}" data-ex="${e.id}">${esc(e.name)} <span class="tag">${esc(e.muscle)}</span></button>`).join('')||'<p class="mute">No matches.</p>'}</div>
   <div class="row" style="margin-top:16px"><button class="danger" data-act="delroutine" data-id="${id}">Delete routine</button><button class="grow" data-act="goto" data-to="#/routines">Done</button></div>`;
+}
+
+// ---------- ideas noted for Claude ----------
+const PAGE_NAMES={'':'Home',home:'Home',workout:'Workout',routines:'Routines',editor:'Routine editor',progress:'Progress',exercises:'Exercises',exercise:'Exercise',data:'Data',ideas:'Ideas'};
+function ideaContext(){
+  const page=(location.hash||'#/').slice(2).split('/')[0], h=document.querySelector('main h1'), title=h?h.textContent.trim():'';
+  const name=PAGE_NAMES[page]||'App';
+  return title&&title.toLowerCase()!==name.toLowerCase()?name+' · '+title.slice(0,40):name;
+}
+let ideaEditing=null,pendingSend=[];
+function openIdea(id){
+  const dlg=document.getElementById('idea-dialog'); if(!dlg) return;
+  ideaEditing=id; const it=id?S.ideas.find(x=>x.id===id):null;
+  document.getElementById('idea-text').value=it?it.text:'';
+  document.getElementById('idea-ctx').textContent='Saved with: '+(it?(it.ctx||'no screen'):ideaContext());
+  if(dlg.showModal){ dlg.showModal(); setTimeout(()=>document.getElementById('idea-text').focus(),30); }
+  else { const t=prompt('Your idea'); if(t&&t.trim()) addIdea(t); }
+}
+function addIdea(text){ S.ideas.unshift({id:uid(),text:text.trim().slice(0,1000),date:today(),ctx:ideaContext(),by:P().name,sent:false}); save(); }
+function feedbackMeta(){
+  const installed=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const ua=navigator.userAgent, os=/iPhone|iPad/.test(ua)?'iPhone/iPad':/Android/.test(ua)?'Android':/Mac/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'other';
+  return 'App: Lifts '+APP_VERSION+' · '+(installed?'installed app':'in the browser')+' · '+os;
+}
+function feedbackRepo(){ const m=/^([^.]+)\.github\.io$/.exec(location.hostname), seg=location.pathname.split('/')[1]; return m&&seg?m[1]+'/'+seg:FEEDBACK_REPO; }
+const unsentIdeas=()=>S.ideas.filter(i=>!i.sent).slice().reverse();      // oldest first
+function noteRowHTML(i){
+  return `<div class="idea"><div class="itext">${esc(i.text)}</div><div class="mute">${shortDate(i.date)}${i.by?' · '+esc(i.by):''}${i.ctx?' · '+esc(i.ctx):''}</div><div class="row" style="margin-top:10px"><button class="small" data-act="ideaedit" data-id="${esc(i.id)}">Edit</button><button class="small danger" data-act="ideadel" data-id="${esc(i.id)}">Delete</button></div></div>`;
+}
+function ideasPage(){
+  const todo=S.ideas.filter(i=>!i.sent), done=S.ideas.filter(i=>i.sent), n=pendingSend.length;
+  $app.innerHTML=`<div class="band"><div class="kicker">Notes for Claude</div><h1>Ideas</h1></div>
+  <p class="mute">Note ideas as you use the app, from the Idea button at the top. When you are ready, send them: they become one note on GitHub that Claude reads when you ask.</p>
+  <div class="row" style="margin:14px 0"><button class="primary" data-act="idea">New idea</button></div>
+  ${n?`<div class="note"><b>Did you press Submit on GitHub?</b><div class="mute">${n} note${n>1?'s':''} waiting for your answer.</div><div class="row" style="margin-top:12px"><button class="primary small" data-act="sentyes">Yes, mark as sent</button><button class="small" data-act="sentno">Not yet</button></div></div>`:''}
+  <h2>To send (${todo.length})</h2>
+  ${todo.length?todo.map(noteRowHTML).join(''):'<p class="mute">Nothing waiting. Tap New idea, or the Idea button at the top, any time.</p>'}
+  ${todo.length?`<div class="row wrap" style="margin-top:18px"><button class="primary" data-act="sendclaude">Send to Claude</button><button data-act="copyideas">Copy</button>${navigator.share?'<button data-act="shareideas">Share</button>':''}</div>
+  <p class="mute" style="margin-top:10px">Sending opens a ready-written note on GitHub: press Submit there. If the project is public, anyone can read it. Your workouts are never included.</p>
+  <div><button class="small" data-act="markallsent">Mark all as sent</button></div>`:''}
+  ${done.length?`<h2>Sent (${done.length})</h2>${done.map(noteRowHTML).join('')}`:''}`;
 }
 
 // ---------- exercise library ----------
@@ -290,6 +331,23 @@ document.addEventListener('click',ev=>{
     case 'exmclear': exM=''; exercises(); break;
     case 'exgroup': exG=b.dataset.g; exercises(); break;
     case 'addtoroutine': {const rid=document.getElementById('addr').value,r=p.routines[rid]; if(!r) break; if(r.ex.includes(b.dataset.ex)){toast('Already in '+r.name);break;} r.ex.push(b.dataset.ex); save(); toast('Added to '+r.name); break;}
+    case 'idea': closeMenu(); openIdea(null); break;
+    case 'ideaedit': openIdea(id); break;
+    case 'ideacancel': document.getElementById('idea-dialog').close(); break;
+    case 'ideasave': {const t=document.getElementById('idea-text').value.trim(); if(!t){toast('Write something first');break;}
+      if(ideaEditing){const it=S.ideas.find(x=>x.id===ideaEditing); if(it){it.text=t.slice(0,1000); it.sent=false;}} else addIdea(t);
+      save(); document.getElementById('idea-dialog').close(); toast(ideaEditing?'Idea updated':'Idea saved'); ideaEditing=null; if((location.hash||'').startsWith('#/ideas')) ideasPage(); break;}
+    case 'ideadel': if(confirm('Delete this idea?')){S.ideas=S.ideas.filter(x=>x.id!==id); pendingSend=pendingSend.filter(x=>x!==id); save(); ideasPage();} break;
+    case 'sendclaude': {const todo=unsentIdeas(); const fit=fitFeedback(todo,feedbackRepo(),feedbackMeta(),7000); if(!fit){toast('Nothing to send');break;}
+      window.open(fit.url,'_blank','noopener'); pendingSend=fit.used.map(x=>x.id);
+      if(fit.used.length<todo.length) toast('Too long for one note: sending '+fit.used.length+' of '+todo.length+'. Send again for the rest.'); else if(fit.cut) toast('One note was shortened to fit.');
+      ideasPage(); break;}
+    case 'sentyes': S.ideas.forEach(x=>{if(pendingSend.includes(x.id)) x.sent=true;}); pendingSend=[]; save(); toast('Marked as sent'); ideasPage(); break;
+    case 'sentno': pendingSend=[]; ideasPage(); break;
+    case 'markallsent': S.ideas.forEach(x=>x.sent=true); pendingSend=[]; save(); ideasPage(); break;
+    case 'copyideas': {const text=feedbackBody(unsentIdeas(),feedbackMeta());
+      (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(text):Promise.reject()).then(()=>toast('Copied. Paste it to Claude.'),()=>{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copied. Paste it to Claude.');}catch(e){toast('Could not copy');}ta.remove();}); break;}
+    case 'shareideas': navigator.share({title:'Lifts ideas',text:feedbackBody(unsentIdeas(),feedbackMeta())}).catch(()=>{}); break;
     case 'restclear': restStart=0; updateRest(); break;
     case 'addset': {const e=p.draft.entries[i]; const l=e.sets[e.sets.length-1]; e.sets.push({w:l?l.w:'',r:l?l.r:'',done:false}); save(); workout(); break;}
     case 'rmset': {const e=p.draft.entries[i]; if(e.sets.length>1){e.sets.pop(); save(); workout();} break;}
