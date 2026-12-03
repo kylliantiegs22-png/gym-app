@@ -56,12 +56,17 @@ module.exports=async function clashes(pg){
     // 4. text contrast against the fill actually painted behind it, including ::before/::after fills (which axe cannot see)
     const parse=c=>{const m=c.match(/rgba?\(([^)]+)\)/);if(!m)return null;const p=m[1].split(',').map(x=>parseFloat(x));return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1};};
     const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);};return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b);};
+    const over=(t,b)=>({r:t.r*t.a+b.r*(1-t.a),g:t.g*t.a+b.g*(1-t.a),b:t.b*t.a+b.b*(1-t.a),a:1});
+    // The colour actually behind the text: see-through fills (frosted bars) are blended over what is behind them,
+    // assuming the worst case (a white page) behind the topmost one.
     const fillOf=e=>{
+      const layers=[];
+      const flat=()=>{let acc=layers.length?layers[layers.length-1]:{r:255,g:255,b:255,a:1};if(acc.a<1)acc=over(acc,{r:255,g:255,b:255,a:1});for(let i=layers.length-2;i>=0;i--)acc=over(layers[i],acc);return acc;};
       for(let n=e;n&&n!==document.documentElement;n=n.parentElement){
-        for(const ps of ['::after','::before']){const cs=getComputedStyle(n,ps);if(cs.content&&cs.content!=='none'&&cs.display!=='none'&&cs.position==='absolute'){const c=parse(cs.backgroundColor);if(c&&c.a>.9)return c;}}
-        const c=parse(getComputedStyle(n).backgroundColor);if(c&&c.a>.9)return c;
+        for(const ps of ['::after','::before']){const cs=getComputedStyle(n,ps);if(cs.content&&cs.content!=='none'&&cs.display!=='none'&&cs.position==='absolute'){const c=parse(cs.backgroundColor);if(c&&c.a>0){layers.push(c);if(c.a>=.99)return flat();}}}
+        const c=parse(getComputedStyle(n).backgroundColor);if(c&&c.a>0){layers.push(c);if(c.a>=.99)return flat();}
       }
-      return {r:255,g:255,b:255,a:1};
+      layers.push({r:255,g:255,b:255,a:1});return flat();
     };
     for(const e of els){
       if(e.disabled||e.matches('input,select')||![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())) continue;
