@@ -231,3 +231,52 @@ dialog#idea-dialog::backdrop{background:rgba(10,2,4,.62)}
 textarea#idea-text{display:block;width:100%;min-height:140px;margin-top:6px;font:inherit;font-size:18px;line-height:1.4;color:var(--ink);background:transparent;border:2px solid var(--ink);padding:10px;resize:vertical;box-sizing:border-box}
 textarea#idea-text:focus{outline:3px solid var(--accent);outline-offset:2px}
 .idea .mute,#idea-ctx{overflow-wrap:anywhere}
+
+/* ===== Frosted glass: blur what sits behind bars, menus and boxes ===== */
+#bar{background:var(--maroon);transition:background .2s}
+/* solid at the top of a page (so it joins the header band), frosted once content scrolls under it */
+body.scrolled #bar{background:rgba(90,11,22,.93);-webkit-backdrop-filter:blur(12px) saturate(1.15);backdrop-filter:blur(12px) saturate(1.15)}
+#scrim{-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+dialog#idea-dialog::backdrop{-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
+#rest{background:rgba(200,16,46,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#toast{background:color-mix(in srgb,var(--ink) 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+@media(prefers-color-scheme:dark){#rest{background:rgba(255,92,112,.92)}}
+
+/* ===== Glow: a little light on what matters ===== */
+.wd.today .wn{text-shadow:0 0 14px rgba(200,16,46,.5)}
+.wdot.on{box-shadow:0 0 9px rgba(200,16,46,.75)}
+.block.nextup{box-shadow:0 16px 36px -16px rgba(200,16,46,.6)}
+svg.figure:not(.mini-fig) .m.p{filter:drop-shadow(0 0 2.5px var(--accent))}
+.block svg.figure.mini-fig .m.p{filter:drop-shadow(0 0 3px rgba(255,255,255,.75))}
+@media(prefers-color-scheme:dark){.wd.today .wn{text-shadow:0 0 14px rgba(255,92,112,.6)}.wdot.on{box-shadow:0 0 9px rgba(255,92,112,.8)}}
+
+/* ===== Motion: a workout feel. Everything is switched off by the phone's "reduce motion" setting ===== */
+@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes stamp{0%{transform:scale(.6)}55%{transform:scale(1.16)}100%{transform:scale(1)}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes dotIn{from{transform:skewX(-20deg) scale(0)}to{transform:skewX(-20deg) scale(1)}}
+@keyframes restIn{from{transform:translateY(100%)}to{transform:none}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes prFlash{0%{box-shadow:0 0 0 0 rgba(255,92,112,0)}30%{box-shadow:0 0 30px 8px rgba(255,92,112,.8)}100%{box-shadow:0 0 0 0 rgba(255,92,112,0)}}
+main.enter{animation:enter .3s cubic-bezier(.2,.8,.2,1)}
+main.enter .band>*{animation:slideIn .42s cubic-bezier(.2,.8,.2,1) both}
+main.enter .band>:nth-child(2){animation-delay:.05s}
+main.enter .band>:nth-child(3){animation-delay:.1s}
+main.enter .rows>.rrow,main.enter .exlist>.exrow:nth-child(-n+9),main.enter .card:nth-of-type(-n+8){animation:rowIn .38s cubic-bezier(.2,.8,.2,1) both}
+main.enter .rows>.rrow:nth-child(1),main.enter .exlist>.exrow:nth-child(1),main.enter .card:nth-of-type(1){animation-delay:.08s}
+main.enter .rows>.rrow:nth-child(2),main.enter .exlist>.exrow:nth-child(2),main.enter .card:nth-of-type(2){animation-delay:.13s}
+main.enter .rows>.rrow:nth-child(3),main.enter .exlist>.exrow:nth-child(3),main.enter .card:nth-of-type(3){animation-delay:.18s}
+main.enter .rows>.rrow:nth-child(4),main.enter .exlist>.exrow:nth-child(4),main.enter .card:nth-of-type(4){animation-delay:.23s}
+main.enter .exlist>.exrow:nth-child(5),main.enter .card:nth-of-type(5){animation-delay:.28s}
+main.enter .exlist>.exrow:nth-child(6),main.enter .card:nth-of-type(6){animation-delay:.33s}
+main.enter .gbar i{transform-origin:left;animation:grow .8s cubic-bezier(.2,.8,.2,1) .15s both}
+main.enter .wdot.on{animation:dotIn .4s cubic-bezier(.2,1.4,.4,1) .25s both}
+.chk.pop{animation:stamp .34s cubic-bezier(.2,1.4,.4,1)}
+#rest:not([hidden]){animation:restIn .3s cubic-bezier(.2,.8,.2,1)}
+#rest span::before{content:"";display:inline-block;width:10px;height:10px;background:currentColor;transform:skewX(-14deg);margin-right:12px;animation:pulse 1.3s ease-in-out infinite}
+#toast.pr{animation:prFlash 1s ease-out}
+button{transition:transform .08s}
+button:active:not(:disabled){transform:scale(.96)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

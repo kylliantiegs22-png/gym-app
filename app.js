@@ -37,7 +37,7 @@ const allEx=()=>BUILTIN.concat(P().customEx);
 const exById=id=>allEx().find(e=>e.id===id)||{id,name:'(removed exercise)',equip:'barbell',muscle:'?'};
 
 let toastT;
-function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200);}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.remove('show','pr');void t.offsetWidth;t.classList.add('show');if(/New PR/.test(m))t.classList.add('pr');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show','pr'),2200);}
 
 // ---------- routing ----------
 function route(){
@@ -45,6 +45,7 @@ function route(){
   catch(e){
     $app.innerHTML=`<div class="band"><h1>Something went wrong</h1></div><p class="mute">Your workouts are safe. Export a copy, then reload.</p><div class="row"><button class="primary" data-act="rawexport">Export raw data</button><button data-act="reload">Reload</button></div>`;
   }
+  $app.classList.remove('enter'); void $app.offsetWidth; $app.classList.add('enter');
   closeMenu(); drawer(); banner(); updateRest(); wake();
 }
 function closeMenu(){ document.body.classList.remove('open'); const m=document.getElementById('menu'); if(m) m.setAttribute('aria-expanded','false'); }
@@ -61,6 +62,7 @@ function draw(){
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
+window.addEventListener('scroll',()=>document.body.classList.toggle('scrolled',window.scrollY>6),{passive:true});
 
 // ---------- home ----------
 function weekHTML(p){
@@ -320,7 +322,9 @@ document.addEventListener('click',ev=>{
         if(s.w===''){ if(ex.equip==='bodyweight'||ex.timed) s.w=0; else {toast('Enter the weight first');break;} }
         restStart=Date.now();
       }
-      s.done=!s.done; save(); workout(); updateRest(); break;}
+      s.done=!s.done; save(); workout(); updateRest();
+      if(s.done){const b=document.querySelector(`[data-e="${i}"] [data-act=chk][data-j="${j}"]`); if(b) b.classList.add('pop');}
+      break;}
     case 'editlog': startEdit(id); break;
     case 'swapwk': wkPick={mode:'swap',i}; wkQuery=''; workout(); break;
     case 'addwk': wkPick={mode:'add'}; wkQuery=''; workout(); break;

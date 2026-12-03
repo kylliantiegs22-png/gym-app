@@ -34,6 +34,8 @@ jobs:
         run: node tests/resilience.js
       - name: Updates reach returning visitors (10-minute browser cache)
         run: node tests/update.js
+      - name: Motion and frosted glass
+        run: node tests/motion.js
       - name: Every screen, light and dark (axe, tap size, clashes)
         run: node tests/sweep.js
       - name: Layout clash matrix (320 to 1280 px)

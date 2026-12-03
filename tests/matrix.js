@@ -16,7 +16,7 @@ let bad=0,checked=0;
 (async()=>{const b=await chromium.launch();
 for(const [w,h] of VPS){
   for(const [mode,seed] of [['plain',mk(false)],['draft',mk(true)],['unreadable','{"app":"lifts","prof']]){
-    const c=await b.newContext({viewport:{width:w,height:h}});const pg=await c.newPage();pg.on('dialog',d=>d.accept());
+    const c=await b.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'});const pg=await c.newPage();pg.on('dialog',d=>d.accept());
     await pg.addInitScript(({s})=>{if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('lifts.v1',s);}},{s:seed});
     const routes=mode==='draft'?[['home-draft','#/'],['workout','#/workout']]:mode==='unreadable'?[['home-warning','#/']]:ROUTES;
     for(const [name,hash,act] of routes){

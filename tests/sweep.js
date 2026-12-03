@@ -17,7 +17,7 @@ async function checks(pg,label){
 }
 (async()=>{const b=await chromium.launch();
 for(const scheme of ['light','dark']){
-  const c=await b.newContext({viewport:{width:390,height:844},colorScheme:scheme,deviceScaleFactor:1});const pg=await c.newPage();pg.on('dialog',d=>d.accept());
+  const c=await b.newContext({viewport:{width:390,height:844},colorScheme:scheme,deviceScaleFactor:1,reducedMotion:'reduce'});const pg=await c.newPage();pg.on('dialog',d=>d.accept());
   const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text());});pg.on('requestfailed',r=>errs.push('reqfail '+r.url()));
   const shot=async n=>{await pg.waitForTimeout(150);await pg.screenshot({path:`${OUT}/${scheme}-${n}.png`,fullPage:true});await checks(pg,scheme+' '+n);};
   await pg.goto('http://localhost:8080/');await pg.waitForSelector('h1');await shot('home-empty');await pg.click('#menu');await pg.waitForTimeout(400);await shot('drawer-open');await pg.keyboard.press('Escape');

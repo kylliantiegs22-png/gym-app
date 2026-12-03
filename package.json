@@ -14,7 +14,8 @@
     "test:persona": "node tests/persona.js",
     "test:update": "node tests/update.js",
     "test:feedback": "node tests/feedback-script.js",
-    "feedback": "node scripts/feedback.mjs"
+    "feedback": "node scripts/feedback.mjs",
+    "test:motion": "node tests/motion.js"
   },
   "devDependencies": {
     "playwright": "^1.63.0",
