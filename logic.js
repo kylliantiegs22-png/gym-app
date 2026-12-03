@@ -131,6 +131,29 @@ function fitFeedback(ideas, repo, meta, maxLen){
   let t=ideas[0].text; while(t.length>20){ t=t.slice(0,Math.floor(t.length*0.8)); const one=[{...ideas[0],text:t+'…'}], url=feedbackUrl(repo,feedbackTitle(one),feedbackBody(one,meta)); if(url.length<=maxLen) return {used:[ideas[0]],url,cut:true}; }
   return null;
 }
+
+// ---- "beat last time": how a set compares with the same set last session ----
+// lastSets: the completed sets of the last session of this exercise. Comparable by estimated 1RM, so a heavier
+// weight with fewer reps (or the other way round) is judged fairly; same weight is judged by reps.
+function beatInfo(lastSets, j, w, r, ex){
+  if(!lastSets||!lastSets.length) return null;
+  const prev=lastSets[Math.min(j,lastSets.length-1)], pw=+prev.w, pr=+prev.r, ghost={w:pw,r:pr};
+  if(w===''||r===''||!(+r>0)||w===null||r===null) return {ghost,status:null,delta:''};
+  const nw=+w, nr=+r, out=(status,delta)=>({ghost,status,delta:delta||''});
+  const unit=n=>n===1?' rep':' reps';
+  if(ex&&ex.timed) return nr>pr?out('beat','+'+(nr-pr)+' s'):nr===pr?out('match'):out('below');
+  if(nw===pw) return nr>pr?out('beat','+'+(nr-pr)+unit(nr-pr)):nr===pr?out('match'):out('below');
+  const a=e1rm(nw,nr), b=e1rm(pw,pr);
+  if(a>b) return out('beat',nw>pw?'+'+round(nw-pw)+' kg':'');
+  return a===b?out('match'):out('below');
+}
+// Across a whole workout: how many completed sets beat their counterpart last time (only sets that have one to compare with).
+function beatCount(logs, entries, getEx){
+  let beat=0,total=0;
+  for(const e of entries){ const last=lastSession(logs,e.exId); if(!last) continue; const ex=getEx?getEx(e.exId):null;
+    e.sets.forEach((s,j)=>{ if(!s.done) return; const b=beatInfo(last.sets,j,s.w,s.r,ex); if(b&&b.status){ total++; if(b.status==='beat') beat++; } }); }
+  return {beat,total};
+}
 function validateImport(obj){
   if(!obj||typeof obj!=='object') return 'Not a Lifts backup file.';
   if(obj.app!=='lifts') return 'Not a Lifts backup file.';
@@ -173,4 +196,4 @@ function sanitizeState(o,defaults){
   const ids=Object.keys(profiles); if(!ids.length) return null;
   return {app:'lifts',v:typeof o.v==='number'?o.v:1,active:ids.includes(o.active)?o.active:ids[0],profiles,ideas:sanitizeIdeas(o.ideas)};
 }
-if (typeof module!=='undefined') module.exports={sanitizeIdeas,noteLine,feedbackBody,feedbackTitle,feedbackUrl,fitFeedback,dayText,weekStrip,nextUp,muscleSets,untrainedNudge,routineMuscles,sessionsOf,MUSCLE_GROUP,MUSCLE_GROUPS,daysBetween,sanitizeState,suggest,lastSession,e1rm,volume,bestByDate,validateImport,stepFor,round};
+if (typeof module!=='undefined') module.exports={beatInfo,beatCount,sanitizeIdeas,noteLine,feedbackBody,feedbackTitle,feedbackUrl,fitFeedback,dayText,weekStrip,nextUp,muscleSets,untrainedNudge,routineMuscles,sessionsOf,MUSCLE_GROUP,MUSCLE_GROUPS,daysBetween,sanitizeState,suggest,lastSession,e1rm,volume,bestByDate,validateImport,stepFor,round};

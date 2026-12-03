@@ -36,6 +36,11 @@ const P=()=>S.profiles[S.active];
 const allEx=()=>BUILTIN.concat(P().customEx);
 const exById=id=>allEx().find(e=>e.id===id)||{id,name:'(removed exercise)',equip:'barbell',muscle:'?'};
 
+// Appearance is a per-phone preference (not part of the backup): dark is the default.
+const THEMES=['dark','light','auto'];
+function theme(){ try{ const t=localStorage.getItem('lifts.theme'); return THEMES.includes(t)?t:'dark'; }catch(e){ return 'dark'; } }
+function applyTheme(){ document.documentElement.dataset.theme=theme(); }
+applyTheme();
 let toastT;
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.remove('show','pr');void t.offsetWidth;t.classList.add('show');if(/New PR/.test(m))t.classList.add('pr');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show','pr'),2200);}
 
@@ -119,11 +124,19 @@ function workout(){
    ${e.sets.map((s,j)=>`<div class="set ${s.done?'done':''}"><span class="n">${j+1}</span>
     <input type="text" inputmode="decimal" autocomplete="off" placeholder="${wph}" aria-label="Set ${j+1} weight" value="${esc(s.w)}" data-f="w" data-i="${i}" data-j="${j}">
     <input type="text" inputmode="${ex.timed?'numeric':'numeric'}" autocomplete="off" placeholder="${ex.timed?'sec':'reps'}" aria-label="Set ${j+1} ${ex.timed?'seconds':'reps'}" value="${esc(s.r)}" data-f="r" data-i="${i}" data-j="${j}">
-    <button class="chk ${s.done?'on':''}" aria-label="Set ${j+1} done" aria-pressed="${!!s.done}" data-act="chk" data-i="${i}" data-j="${j}">✓</button></div>`).join('')}
+    <button class="chk ${s.done?'on':''}" aria-label="Set ${j+1} done" aria-pressed="${!!s.done}" data-act="chk" data-i="${i}" data-j="${j}">✓</button></div>${(()=>{const g=d.editId||!last?null:ghostParts(last.sets,ex,j,s); return g?`<div class="ghost ${g.cls}" data-i="${i}" data-j="${j}">${esc(g.text)}</div>`:'';})()}`).join('')}
    <div class="row setctl"><button class="small" data-act="addset" data-i="${i}">+ Set</button><button class="small" data-act="rmset" data-i="${i}" ${e.sets.length<=1?'disabled':''}>− Set</button></div></div>`}).join('')}
   ${wkPick?`<h2>${wkPick.mode==='swap'?'Swap with…':'Add exercise'}</h2><input id="wkq" placeholder="Search name or muscle" value="${esc(wkQuery)}" aria-label="Search exercises"><div class="list">${matches.map(e=>`<button data-act="wkpick" data-ex="${e.id}">${esc(e.name)} <span class="tag">${esc(e.muscle)}</span></button>`).join('')||'<p class="mute">No matches.</p>'}</div><button data-act="wkcancel">Cancel</button>`
    :d.editId?'':`<button data-act="addwk">+ Add exercise</button>`}
   <div class="row" style="margin-top:12px"><button class="primary grow" data-act="finish">${d.editId?'Save changes':'Finish workout'}</button><button class="danger" data-act="discard">${d.editId?'Cancel':'Discard'}</button></div>`;
+}
+// The "beat last time" line under a set: what you did in that spot last session, and how you are doing against it.
+function ghostParts(lastSets, ex, j, s){
+  const b=beatInfo(lastSets,j,s.w,s.r,ex); if(!b) return null;
+  const g=b.ghost, what=ex.timed?g.r+' s':(ex.equip==='bodyweight'&&!+g.w)?g.r+' reps':g.w+' × '+g.r;
+  if(b.status==='beat') return {cls:'beat',text:(s.done?'Beat last time':'Beating last time')+(b.delta?' · '+b.delta:'')+' ('+what+')'};
+  if(b.status==='match') return {cls:'match',text:'Matches last time ('+what+')'};
+  return {cls:'',text:'Last time '+what};
 }
 function startEdit(id){
   const p=P(); if(p.draft){toast('Finish or discard your current workout first');return;}
@@ -140,10 +153,11 @@ function finish(){
   if(!entries.length){ if(!confirm('No completed sets. Discard this workout?')) return; p.draft=null; restStart=0; save(); location.hash='#/'; return; }
   const prs=[];
   if(!d.editId) entries.forEach(e=>{const ex=exById(e.exId); if(ex.timed) return; const prev=bestByDate(p.logs,e.exId); const now=Math.max(...e.sets.map(s=>e1rm(s.w,s.r))); if(prev.length&&now>Math.max(...prev.map(x=>x.e1))) prs.push(ex.name);});
+  const bc=d.editId?{beat:0,total:0}:beatCount(p.logs,d.entries.map(e=>({exId:e.exId,sets:e.sets.filter(s=>s.done)})),exById);
   const idx=d.editId?p.logs.findIndex(l=>l.id===d.editId):-1;
   if(idx>=0) p.logs[idx]={...p.logs[idx],entries}; else p.logs.push({id:uid(),date:d.date,routineId:d.routineId,name:p.routines[d.routineId]?.name,entries});
   p.draft=null; restStart=0; wkPick=null; wkQuery=''; save();
-  toast(d.editId?'Changes saved':'Workout saved'+(prs.length?' · New PR: '+prs.slice(0,2).join(', ')+(prs.length>2?' +'+(prs.length-2):''):'')); location.hash='#/';
+  toast(d.editId?'Changes saved':'Workout saved'+(bc.beat?' · '+bc.beat+' of '+bc.total+' sets beat last time':'')+(prs.length?' · New PR: '+prs.slice(0,2).join(', ')+(prs.length>2?' +'+(prs.length-2):''):'')); location.hash='#/';
 }
 
 // ---------- routines / editor ----------
@@ -281,6 +295,7 @@ function chart(pts){
 // ---------- data ----------
 function dataPage(){
   $app.innerHTML=`<div class="band"><h1>Data</h1></div><p class="mute">Everything is stored on this phone only. Export a backup now and then, and use it to move data to a new phone.</p>
+  <div class="card"><b>Appearance</b><div class="mute">Dark is the default. Saved on this phone only, not in the backup.</div><div class="row wrap" style="margin-top:12px">${[['dark','Dark'],['light','Light'],['auto','Match phone']].map(([v,l])=>`<button class="small chip${theme()===v?' on':''}" data-act="theme" data-v="${v}" aria-pressed="${theme()===v}">${l}</button>`).join('')}</div></div>
   <div class="card"><b>Back up</b><div class="mute">Saves both people's data.</div><div style="margin-top:8px"><button class="primary" data-act="export">Export backup</button></div></div>
   <div class="card"><b>Restore</b><div class="mute">Replaces everything on this phone with the backup.</div><div style="margin-top:8px"><input type="file" id="imp" accept="application/json,.json" aria-label="Backup file"></div></div>
   <div class="card"><b>Erase all</b><div style="margin-top:8px"><button class="danger" data-act="erase">Erase everything</button></div></div>`;
@@ -335,6 +350,7 @@ document.addEventListener('click',ev=>{
     case 'exmclear': exM=''; exercises(); break;
     case 'exgroup': exG=b.dataset.g; exercises(); break;
     case 'addtoroutine': {const rid=document.getElementById('addr').value,r=p.routines[rid]; if(!r) break; if(r.ex.includes(b.dataset.ex)){toast('Already in '+r.name);break;} r.ex.push(b.dataset.ex); save(); toast('Added to '+r.name); break;}
+    case 'theme': try{localStorage.setItem('lifts.theme',b.dataset.v);}catch(e){} applyTheme(); dataPage(); break;
     case 'idea': closeMenu(); openIdea(null); break;
     case 'ideaedit': openIdea(id); break;
     case 'ideacancel': document.getElementById('idea-dialog').close(); break;
@@ -373,7 +389,9 @@ document.addEventListener('input',ev=>{
   const t=ev.target;
   if(t.dataset&&t.dataset.f){const s=P().draft.entries[+t.dataset.i].sets[+t.dataset.j];
     const clean=t.value.replace(/[^0-9.,]/g,''); if(clean!==t.value) t.value=clean;
-    const n=Number(clean.replace(',','.')); s[t.dataset.f]=clean===''||!isFinite(n)?'':n; s.t=true; save();}
+    const n=Number(clean.replace(',','.')); s[t.dataset.f]=clean===''||!isFinite(n)?'':n; s.t=true; save();
+    const gl=document.querySelector(`.ghost[data-i="${t.dataset.i}"][data-j="${t.dataset.j}"]`), pd=P().draft;
+    if(gl&&pd&&!pd.editId){ const en=pd.entries[+t.dataset.i], last=lastSession(P().logs,en.exId), g=last&&ghostParts(last.sets,exById(en.exId),+t.dataset.j,s); if(g){ gl.className='ghost '+g.cls; gl.textContent=g.text; } }}
   else if(t.id==='exq'){exQ=t.value; document.getElementById('exlist').innerHTML=exListHTML();}
   else if(t.id==='wkq'){wkQuery=t.value; const pos=t.selectionStart; workout(); const n=document.getElementById('wkq'); n.focus(); n.setSelectionRange(pos,pos);}
   else if(t.id==='edq'){edQuery=t.value; const pos=t.selectionStart; editor(location.hash.split('/')[2]); const n=document.getElementById('edq'); n.focus(); n.setSelectionRange(pos,pos);}

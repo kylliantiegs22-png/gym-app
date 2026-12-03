@@ -94,3 +94,23 @@ console.log('unit ok');
  f=L.fitFeedback([{text:'é'.repeat(1000),date:'2026-11-29'}],'o/r','App',4000);assert(f&&f.cut&&f.url.length<=4000&&/…/.test(decodeURIComponent(f.url)),'a huge note is shortened');
  assert.equal(L.fitFeedback([],'o/r','',7000),null);
  console.log('ideas ok');}
+{// --- beat last time
+ const D=require('../data.js'),ex=id=>D.BUILTIN.find(e=>e.id===id);
+ const last=[{w:100,r:12},{w:100,r:11},{w:100,r:10}];
+ assert.equal(L.beatInfo([],0,100,12,ex('bench')),null,'nothing to compare with the first time');
+ let b=L.beatInfo(last,0,'','',ex('bench'));assert.equal(b.status,null);assert.deepEqual(b.ghost,{w:100,r:12});
+ b=L.beatInfo(last,0,100,13,ex('bench'));assert.equal(b.status,'beat');assert.equal(b.delta,'+1 rep');
+ b=L.beatInfo(last,1,100,14,ex('bench'));assert.equal(b.delta,'+3 reps','set 2 is compared with set 2 (11 reps)');
+ b=L.beatInfo(last,0,100,12,ex('bench'));assert.equal(b.status,'match');
+ b=L.beatInfo(last,0,100,11,ex('bench'));assert.equal(b.status,'below');
+ b=L.beatInfo(last,0,102.5,12,ex('bench'));assert.equal(b.status,'beat');assert.equal(b.delta,'+2.5 kg');
+ b=L.beatInfo(last,0,102.5,8,ex('bench'));assert.equal(b.status,'below','heavier but far fewer reps is not a beat');
+ b=L.beatInfo(last,0,95,15,ex('bench'));assert.equal(b.status,'beat','lighter but many more reps beats it by estimated 1RM');assert.equal(b.delta,'');
+ b=L.beatInfo(last,5,100,11,ex('bench'));assert.equal(b.status,'beat','a 6th set is compared with the last set done (10 reps)');
+ b=L.beatInfo([{w:0,r:45}],0,0,50,ex('plank'));assert.equal(b.status,'beat');assert.equal(b.delta,'+5 s');
+ b=L.beatInfo([{w:0,r:8}],0,0,9,ex('pullup'));assert.equal(b.delta,'+1 rep','bodyweight compares reps');
+ b=L.beatInfo(last,0,100,0,ex('bench'));assert.equal(b.status,null,'zero reps is not a set');
+ const logs=[{id:'x',date:'2026-12-01',entries:[{exId:'bench',sets:last.map(s=>({...s,done:true}))}]}];
+ const entries=[{exId:'bench',sets:[{w:100,r:13,done:true},{w:100,r:11,done:true},{w:100,r:9,done:true},{w:100,r:12,done:false}]},{exId:'squat',sets:[{w:60,r:10,done:true}]}];
+ const bc=L.beatCount(logs,entries,ex);assert.deepEqual(bc,{beat:1,total:3},'only done sets with something to compare count: '+JSON.stringify(bc));
+ console.log('beat ok');}
